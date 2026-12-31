@@ -28,6 +28,8 @@ $wrapper_attrs = get_block_wrapper_attributes(
 	array(
 		'class' => $classes,
 		'style' => collections_manager_browser_styles_to_css( $styles ) . ';--cm-visible:' . (int) $visible,
+		'data-cm-placement' => sanitize_key( (string) ( $attributes['placement'] ?? '' ) ),
+		'data-cm-tracking'  => \CollectionsManager\Admin\Tracking::destination(),
 	)
 );
 ?>

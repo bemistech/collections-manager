@@ -47,6 +47,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</form>
 </div>
 <?php
+\CollectionsManager\Admin\Tracking::render();
+
 $license_saved  = \CollectionsManager\Updates\License::saved();
 $license_notice = isset( $_GET['updated'] ) ? sanitize_key( wp_unslash( $_GET['updated'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 ?>

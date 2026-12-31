@@ -33,6 +33,7 @@ require_once COLLECTIONS_MANAGER_PATH . 'includes/Autoloader.php';
 CollectionsManager\Autoloader::register();
 CollectionsManager\Admin\StylesPage::register();
 CollectionsManager\Admin\SettingsPage::register();
+CollectionsManager\Admin\Tracking::register();
 CollectionsManager\Updates\Checker::register();
 CollectionsManager\Updates\License::register();
 CollectionsManager\Rest\Picker::register();
