@@ -12,3 +12,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 delete_option( 'collections_manager_global_styles' );
 delete_option( 'collections_manager_youtube_api_key' );
 delete_option( 'collections_manager_license_key' );
+delete_option( 'collections_manager_tracking' );

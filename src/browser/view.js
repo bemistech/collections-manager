@@ -22,6 +22,109 @@ const CAROUSEL_OPTIONS = {
 	watchSlides: false,
 };
 
+const VIEW_MS = 1000;
+
+/**
+ * Report collection_view, collection_open and collection_click as a browser event, plus the
+ * data layer (Google Tag Manager) or gtag (Google Analytics), whichever Settings picks.
+ * A view is half the collection's tile on screen for one second, once per page load.
+ *
+ * @param {HTMLElement}   root Collections Browser block.
+ * @param {HTMLElement[]} tabs Collection tiles.
+ */
+function initTracking( root, tabs ) {
+	function track( event, id, item = '', url = '' ) {
+		const tab = tabs.find( ( el ) => el.dataset.collectionId === id );
+		const label = tab && tab.querySelector( '.cm-browser__tab-label' );
+		// The item fields are always set so Tag Manager never reuses an earlier click's values.
+		const details = {
+			collection_placement: root.dataset.cmPlacement || '',
+			collection_name: label ? label.textContent.trim() : '',
+			collection_id: id,
+			collection_item: item,
+			collection_item_url: url,
+		};
+		const destination = root.dataset.cmTracking;
+
+		if ( destination === 'gtm' ) {
+			window.dataLayer = window.dataLayer || [];
+			window.dataLayer.push( { event, ...details } );
+		} else if ( destination === 'ga' && typeof window.gtag === 'function' ) {
+			window.gtag( 'event', event, details );
+		}
+
+		root.dispatchEvent(
+			new window.CustomEvent( 'collections-manager:track', {
+				bubbles: true,
+				detail: { event, ...details },
+			} )
+		);
+	}
+
+	// Bound after the tiles' own click handlers, so aria-expanded is already current.
+	tabs.forEach( ( tab ) => {
+		tab.addEventListener( 'click', () => {
+			if ( tab.getAttribute( 'aria-expanded' ) === 'true' ) {
+				track( 'collection_open', tab.dataset.collectionId );
+			}
+		} );
+	} );
+
+	function onCardClick( event ) {
+		// auxclick also fires for right-clicks; only a middle-click opens the link.
+		if ( event.type === 'auxclick' && event.button !== 1 ) {
+			return;
+		}
+		const card = event.target.closest( '.cm-browser__card' );
+		if ( ! card ) {
+			return;
+		}
+		// The first text node leaves out the "(opens in a new tab)" note.
+		const title = card.querySelector( '.cm-browser__card-title' );
+		track(
+			'collection_click',
+			card.closest( '.cm-browser__panel' ).dataset.collectionId,
+			title && title.firstChild ? title.firstChild.textContent.trim() : '',
+			card.href
+		);
+	}
+	root.addEventListener( 'click', onCardClick );
+	root.addEventListener( 'auxclick', onCardClick );
+
+	if ( ! window.IntersectionObserver ) {
+		return;
+	}
+
+	const timers = new Map();
+	const observer = new window.IntersectionObserver(
+		( entries ) => {
+			entries.forEach( ( { target, intersectionRatio } ) => {
+				window.clearTimeout( timers.get( target ) );
+				if ( intersectionRatio >= 0.5 ) {
+					startTimer( target );
+				}
+			} );
+		},
+		{ threshold: 0.5 }
+	);
+
+	function startTimer( tab ) {
+		timers.set(
+			tab,
+			window.setTimeout( () => {
+				if ( document.hidden ) {
+					startTimer( tab );
+					return;
+				}
+				observer.unobserve( tab );
+				track( 'collection_view', tab.dataset.collectionId );
+			}, VIEW_MS )
+		);
+	}
+
+	tabs.forEach( ( tab ) => observer.observe( tab ) );
+}
+
 function initBrowser( root ) {
 	const tabs = Array.from( root.querySelectorAll( '.cm-browser__tab' ) );
 	const stage = root.querySelector( '.cm-browser__stage' );
@@ -294,6 +397,8 @@ function initBrowser( root ) {
 			closeAll( true );
 		}
 	} );
+
+	initTracking( root, tabs );
 }
 
 document.querySelectorAll( '.cm-browser' ).forEach( initBrowser );
